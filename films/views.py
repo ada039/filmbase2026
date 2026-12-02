@@ -135,8 +135,11 @@ def film_detail(request, id):
     queryset = Film.objects.select_related(
         'country', 'director').prefetch_related("genres", "people")
     film = get_object_or_404(queryset, id=id)
+    books = film.books.all()
+    if not request.user.is_superuser:
+        books = books.filter(is_active=True)
     return render(request, 'films/film/detail.html',
-                  {'film': film})
+                  {'film': film, 'books': books})
 
 
 @user_passes_test(check_admin)
@@ -192,8 +195,11 @@ def person_list(request):
 def person_detail(request, id):
     queryset = Person.objects.prefetch_related("film_set", "directed_films")
     person = get_object_or_404(queryset, id=id)
+    books = person.written_books.all()
+    if not request.user.is_superuser:
+        books = books.filter(is_active=True)
     return render(request, 'films/person/detail.html',
-                  {'person': person})
+                  {'person': person, 'books': books})
 
 
 @user_passes_test(check_admin)
