@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1>Корзина</h1>
+
+  {% if items %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Книга</th>
+          <th>Количество</th>
+          <th>Цена за экземпляр</th>
+          <th>Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+          <tr>
+            <td>{{ item.book.name }}</td>
+            <td>
+              <form method="POST" action="{% url 'films:cart_decrease' item.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary">-</button>
+              </form>
+
+              {{ item.quantity }}
+
+              <form method="POST" action="{% url 'films:cart_increase' item.id %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary">+</button>
+              </form>
+            </td>
+            <td>{{ item.book.price }} ₽</td>
+            <td>
+              <form method="POST" action="{% url 'films:cart_remove' item.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger">
+                  Удалить
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <h4>Итого: {{ total }} ₽</h4>
+    <a href="{% url 'films:cart_checkout' %}" class="btn btn-success">
+        Оформить заказ
+    </a>
+  {% else %}
+    <div class="alert alert-info">Корзина пуста</div>
+  {% endif %}
+
+  <a href="{% url 'films:book_list' %}" class="btn btn-primary">
+    Перейти к книгам
+  </a>
+{% endblock %}

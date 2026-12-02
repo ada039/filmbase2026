@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block content %}
+  <h1>Оформление заказа</h1>
+
+  <h4>К оплате: {{ total }} ₽</h4>
+
+  <form method="POST">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+    {% bootstrap_button button_type='submit' content='Оплатить' %}
+  </form>
+{% endblock %}

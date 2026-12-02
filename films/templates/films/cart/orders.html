@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <h1>Предыдущие заказы</h1>
+
+  {% if orders %}
+    <div class="list-group">
+      {% for order in orders %}
+        <a href="{% url 'films:order_detail' order.id %}"
+          class="list-group-item list-group-item-action">
+          Заказ №{{ order.id }} — {{ order.get_status_display }}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info">Заказов пока нет</div>
+  {% endif %}
+{% endblock %}

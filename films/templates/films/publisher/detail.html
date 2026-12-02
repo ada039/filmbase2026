@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load films_tags %}
+{% load django_bootstrap5 %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:publisher_list' %}">{{ 'films:publisher'|model_verbose_name_plural }}</a>
+      </li>
+      <li class="breadcrumb-item active">{{ publisher.name }}</li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <h1>{{ publisher.name }}</h1>
+
+  {% if publisher.city %}
+    <p>Город: {{ publisher.city }}</p>
+  {% endif %}
+
+  {% if publisher.website %}
+    <p>Сайт: <a href="{{ publisher.website }}">{{ publisher.website }}</a></p>
+  {% endif %}
+
+  {% if user.is_superuser %}
+    <div class="my-4">
+      <a href="{% url 'films:publisher_update' publisher.id %}" class="btn btn-primary">
+        <i class="bi bi-pencil-square"></i>
+        Редактировать
+      </a>
+      <a href="{% url 'films:publisher_delete' publisher.id %}" class="btn btn-danger">
+        <i class="bi bi-trash"></i>
+        Удалить
+      </a>
+    </div>
+  {% endif %}
+
+  <h2>Книги издательства</h2>
+  {% if books %}
+    <div class="list-group">
+      {% for book in books %}
+        <div class="list-group-item">{{ book.name }}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info">Книги не найдены</div>
+  {% endif %}
+{% endblock %}

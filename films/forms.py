@@ -1,6 +1,6 @@
 from django import forms
 from dal import autocomplete
-from .models import Country, Genre, Film, Person
+from .models import Country, Genre, Film, Person, Publisher, Book
 
 
 class CountryForm(forms.ModelForm):
@@ -38,3 +38,30 @@ class PersonForm(forms.ModelForm):
             "birthday": forms.DateInput(attrs={'type': 'date'},
                                         format="%Y-%m-%d")
         }
+
+class PublisherForm(forms.ModelForm):
+    class Meta:
+        model = Publisher
+        fields = ["name", "city", "website"]
+
+class BookForm(forms.ModelForm):
+    class Meta:
+        model = Book
+        fields = ['name', 'authors', 'films', 'publisher', 'year',
+                  'isbn', 'pages', 'description', 'cover', 'price',
+                  'language', 'is_active']
+        widgets = {
+            'authors': autocomplete.ModelAlightMultiple(
+                url='films:person_autocomplete'),
+        }
+
+class PaymentForm(forms.Form):
+    payment_method = forms.TypedChoiceField(
+        label="Способ оплаты",
+        choices=[
+            (1, "Карта"),
+            (2, "Криптовалюта Bitcoin"),
+            (3, "Перевод по СБП")
+        ],
+        coerce=int
+    )

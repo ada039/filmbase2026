@@ -1,11 +1,13 @@
 from dal import autocomplete
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import user_passes_test
-from .models import Country, Film, Genre, Person
-from .forms import CountryForm, GenreForm, FilmForm, PersonForm
+from .models import Country, Film, Genre, Person, Publisher, Book, Cart, CartItem
+from .forms import CountryForm, GenreForm, FilmForm, PersonForm, PublisherForm, BookForm, PaymentForm
 from .helpers import paginate
 from django.contrib import messages
-
+from django.db.models import ProtectedError
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 
 def check_admin(user):
     return user.is_superuser
@@ -247,3 +249,230 @@ class CountryAutocomplete(autocomplete.AlightQuerySetView):
         if self.q:
             countries = countries.filter(name__istartswith=self.q)
         return countries
+
+def publisher_list(request):
+    publishers = Publisher.objects.all()
+    return render(request, 'films/publisher/list.html',
+                  {'publishers': publishers})
+
+
+def publisher_detail(request, id):
+    publisher = get_object_or_404(Publisher, id=id)
+    books = publisher.books.filter(is_active=True)
+    return render(request, 'films/publisher/detail.html',
+                  {'publisher': publisher, 'books': books})
+
+@user_passes_test(check_admin)
+def publisher_create(request):
+    if request.method == 'POST':
+        form = PublisherForm(request.POST)
+        if form.is_valid():
+            publisher = form.save()
+            messages.success(request, 'Издательство добавлено')
+            return redirect('films:publisher_detail', id=publisher.id)
+    else:
+        form = PublisherForm()
+    return render(request, 'films/publisher/create.html', {'form': form})
+
+@user_passes_test(check_admin)
+def publisher_update(request, id):
+    publisher = get_object_or_404(Publisher, id=id)
+    if request.method == 'POST':
+        form = PublisherForm(request.POST, instance=publisher)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Издательство изменено')
+            return redirect('films:publisher_detail', id=publisher.id)
+    else:
+        form = PublisherForm(instance=publisher)
+    return render(request, 'films/publisher/update.html',
+                  {'form': form})
+
+@user_passes_test(check_admin)
+def publisher_delete(request, id):
+    publisher = get_object_or_404(Publisher, id=id)
+    if request.method == 'POST':
+        try:
+            publisher.delete()
+            messages.success(request, 'Издательство удалено')
+            return redirect('films:publisher_list')
+        except ProtectedError:
+            messages.error(request, 'Нельзя удалить издательство, связанное с книгами')
+            return redirect('films:publisher_detail', id=publisher.id)
+    return render(request, 'films/publisher/delete.html',
+                  {'publisher': publisher})
+
+def book_list(request):
+    books = Book.objects.all()
+    if not request.user.is_superuser:
+        books = books.filter(is_active=True)
+    query = request.GET.get('query', '')
+    if query:
+        books = books.filter(name__icontains=query)
+    books = paginate(request, books)
+    context = {'books': books, 'query': query,
+               'is_paginated': books.has_other_pages()}
+    return render(request, 'films/book/list.html', context)
+
+
+def book_detail(request, id):
+    books = Book.objects.all()
+    if not request.user.is_superuser:
+        books = books.filter(is_active=True)
+    book = get_object_or_404(books, id=id)
+    return render(request, 'films/book/detail.html', {'book': book})
+
+@user_passes_test(check_admin)
+def book_create(request):
+    if request.method == 'POST':
+        form = BookForm(request.POST, request.FILES)
+        if form.is_valid():
+            book = form.save()
+            messages.success(request, 'Книга добавлена')
+            return redirect('films:book_detail', id=book.id)
+    else:
+        form = BookForm()
+    return render(request, 'films/book/create.html', {'form': form})
+
+@user_passes_test(check_admin)
+def book_update(request, id):
+    book = get_object_or_404(Book, id=id)
+    if request.method == 'POST':
+        form = BookForm(request.POST, request.FILES, instance=book)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Книга изменена')
+            return redirect('films:book_detail', id=book.id)
+    else:
+        form = BookForm(instance=book)
+    return render(request, 'films/book/update.html',
+                  {'form': form})
+
+@user_passes_test(check_admin)
+def book_delete(request, id):
+    book = get_object_or_404(Book, id=id)
+    if request.method == 'POST':
+        try:
+            book.delete()
+            messages.success(request, 'Книга удалена')
+            return redirect('films:book_list')
+        except ProtectedError:
+            messages.error(request, 'Книга связана с корзинами. Снимите ее с продажи вместо удаления.')
+            return redirect('films:book_detail', id=book.id)
+    return render(request, 'films/book/delete.html',
+                  {'book': book})
+
+@login_required
+def cart_detail(request):
+    cart, created = Cart.objects.get_or_create(
+        user=request.user, status=0)
+    items = cart.items.all()
+    total = sum(item.book.price * item.quantity for item in items)
+
+    context = {
+        'cart': cart,
+        'items': items,
+        'total': total
+    }
+    return render(request, 'films/cart/detail.html', context)
+
+@login_required
+def order_list(request):
+    orders = Cart.objects.filter(
+        user=request.user, status__in=[1, 2])
+    return render(request, 'films/cart/orders.html',
+                  {'orders': orders})
+
+@login_required
+def order_detail(request, id):
+    order = get_object_or_404(
+        Cart, id=id, user=request.user, status__in=[1, 2])
+    items = order.items.all()
+    total = sum(item.price * item.quantity for item in items)
+
+    context = {
+        'order': order,
+        'items': items,
+        'total': total
+    }
+    return render(request, 'films/cart/order_detail.html', context)
+
+@login_required
+def cart_add(request, id):
+    if request.method == 'POST':
+        book = get_object_or_404(Book, id=id, is_active=True)
+        cart, created = Cart.objects.get_or_create(
+            user=request.user, status=0)
+        item, created = CartItem.objects.get_or_create(
+            cart=cart, book=book)
+        if not created:
+            item.quantity += 1
+            item.save()
+        messages.success(request, 'Книга добавлена в корзину')
+    return redirect('films:cart_detail')
+
+@login_required
+def cart_increase(request, id):
+    if request.method == 'POST':
+        item = get_object_or_404(
+            CartItem, id=id, cart__user=request.user, cart__status=0)
+        if item.book.is_active:
+            item.quantity += 1
+            item.save()
+    return redirect('films:cart_detail')
+
+
+@login_required
+def cart_decrease(request, id):
+    if request.method == 'POST':
+        item = get_object_or_404(
+            CartItem, id=id, cart__user=request.user, cart__status=0)
+        if item.quantity > 1:
+            item.quantity -= 1
+            item.save()
+    return redirect('films:cart_detail')
+
+
+@login_required
+def cart_remove(request, id):
+    if request.method == 'POST':
+        item = get_object_or_404(
+            CartItem, id=id, cart__user=request.user, cart__status=0)
+        item.delete()
+    return redirect('films:cart_detail')
+
+@login_required
+@transaction.atomic
+def cart_checkout(request):
+    cart = get_object_or_404(
+        Cart, user=request.user, status=0)
+    items = cart.items.all()
+
+    if not items.exists():
+        messages.error(request, 'Корзина пуста')
+        return redirect('films:cart_detail')
+
+    if items.filter(book__is_active=False).exists():
+        messages.error(request, 'Удалите из корзины книги, снятые с продажи')
+        return redirect('films:cart_detail')
+
+    if request.method == 'POST':
+        form = PaymentForm(request.POST)
+        if form.is_valid():
+            for item in items:
+                item.price = item.book.price
+                item.save()
+
+            cart.payment_method = form.cleaned_data['payment_method']
+            cart.status = 1
+            cart.save()
+
+            messages.success(request, 'Заказ успешно оформлен')
+            return redirect('films:order_detail', id=cart.id)
+    else:
+        form = PaymentForm()
+
+    total = sum(item.book.price * item.quantity for item in items)
+
+    return render(request, 'films/cart/checkout.html',
+                  {'form': form, 'total': total})

@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load films_tags %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:book_list' %}">{{ 'films:book'|model_verbose_name_plural }}</a>
+      </li>
+      <li class="breadcrumb-item active">{{ book.name }}</li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <div class="row">
+    <div class="col-md-3">
+      {% if book.cover %}
+        <img src="{{ book.cover.url }}" alt="{{ book.name }}" class="img-thumbnail" />
+      {% endif %}
+      {% if user.is_superuser %}
+        <div class="d-grid gap-2 my-4">
+          <a href="{% url 'films:book_update' book.id %}" class="btn btn-primary btn-block">
+            <i class="bi-pencil-square"></i>
+            Редактировать
+          </a>
+          <a href="{% url 'films:book_delete' book.id %}" class="btn btn-danger btn-block">
+            <i class="bi-trash"></i>
+            Удалить
+          </a>
+        </div>
+      {% endif %}
+      {% if user.is_authenticated and book.is_active %}
+        <form method="POST" action="{% url 'films:cart_add' book.id %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success w-100">
+            В корзину
+            </button>
+        </form>
+    {% endif %}
+    </div>
+    <div class="col-md-9">
+      <div class="card">
+        <div class="card-body">
+          <h1 class="card-title">{{ book.name }}</h1>
+          <dl class="row">
+            {% with authors=book.authors.all %}
+              {% if authors %}
+                <dt class="col-md-3 text-md-end">
+                  {% verbose_name book 'authors' %}
+                </dt>
+                <dd class="col-md-9">
+                  {% for author in authors %}
+                    <a href="{% url 'films:person_detail' author.id %}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </dd>
+              {% endif %}
+            {% endwith %}
+
+            {% with films=book.films.all %}
+              {% if films %}
+                <dt class="col-md-3 text-md-end">
+                  {% verbose_name book 'films' %}
+                </dt>
+                <dd class="col-md-9">
+                  {% for film in films %}
+                    <a href="{% url 'films:film_detail' film.id %}">{{ film.name }}</a>{% if not forloop.last %}, {% endif %}
+                  {% endfor %}
+                </dd>
+              {% endif %}
+            {% endwith %}
+
+            {% if book.publisher %}
+              <dt class="col-md-3 text-md-end">
+                {% verbose_name book 'publisher' %}
+              </dt>
+              <dd class="col-md-9"><a href="{% url 'films:publisher_detail' book.publisher.id %}">{{ book.publisher.name }}</a></dd>
+            {% endif %}
+
+            {% if book.year %}
+              <dt class="col-md-3 text-md-end">
+                {% verbose_name book 'year' %}
+              </dt>
+              <dd class="col-md-9">{{ book.year }}</dd>
+            {% endif %}
+
+            {% if book.isbn %}
+              <dt class="col-md-3 text-md-end">
+                {% verbose_name book 'isbn' %}
+              </dt>
+              <dd class="col-md-9">{{ book.isbn }}</dd>
+            {% endif %}
+
+            <dt class="col-md-3 text-md-end">
+              {% verbose_name book 'pages' %}
+            </dt>
+            <dd class="col-md-9">{{ book.pages }}</dd>
+
+            {% if book.description %}
+              <dt class="col-md-3 text-md-end">
+                {% verbose_name book 'description' %}
+              </dt>
+              <dd class="col-md-9">{{ book.description }}</dd>
+            {% endif %}
+
+            <dt class="col-md-3 text-md-end">
+              {% verbose_name book 'language' %}
+            </dt>
+            <dd class="col-md-9">{{ book.language }}</dd>
+
+            <dt class="col-md-3 text-md-end">
+              {% verbose_name book 'price' %}
+            </dt>
+            <dd class="col-md-9">{{ book.price }} ₽</dd>
+
+            {% if user.is_superuser %}
+              <dt class="col-md-3 text-md-end">
+                {% verbose_name book 'is_active' %}
+              </dt>
+              <dd class="col-md-9">{{ book.is_active|yesno:"Да,Нет" }}</dd>
+            {% endif %}
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

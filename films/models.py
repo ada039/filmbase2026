@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
+from django.contrib.auth.models import User
 import datetime
 
 
@@ -99,3 +100,92 @@ class Film(MyModel):
 
     def __str__(self):
         return self.name
+
+class Publisher(MyModel):
+    name = models.CharField("Название", max_length=1024, unique=True)
+    city = models.CharField("Город", max_length=1024, blank=True)
+    website = models.URLField("Сайт", max_length=1024, blank=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Издательство"
+        verbose_name_plural = "Издательства"
+
+    def __str__(self):
+        return self.name
+
+class Book(MyModel):
+    name = models.CharField("Название", max_length=1024)
+    authors = models.ManyToManyField(
+        Person, verbose_name="Авторы", related_name="written_books")
+    films = models.ManyToManyField(
+        Film, verbose_name="Фильмы", related_name="books")
+    publisher = models.ForeignKey(
+        Publisher, on_delete=models.PROTECT,
+        verbose_name="Издательство", related_name="books")
+    year = models.PositiveIntegerField("Год издания", null=True, blank=True)
+    isbn = models.CharField("ISBN", max_length=1024, unique=True, null=True, blank=True)
+    pages = models.PositiveIntegerField("Количество страниц")
+    description = models.TextField("Описание", blank=True)
+    cover = models.ImageField("Обложка", upload_to="books/", blank=True)
+    price = models.DecimalField(
+        "Цена", max_digits=10, decimal_places=2,
+        validators=[MinValueValidator(0)])
+    language = models.CharField("Язык", max_length=1024)
+    is_active = models.BooleanField("Доступна для продажи", default=True)
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "Книга"
+        verbose_name_plural = "Книги"
+
+    def __str__(self):
+        return self.name
+
+class Cart(MyModel):
+    user = models.ForeignKey(
+        User, on_delete=models.PROTECT,
+        verbose_name="Пользователь", related_name="cart")
+    status = models.PositiveIntegerField(
+        "Статус",
+        choices=[(0, "Активна"), (1, "Оплачена"), (2, "Доставлена")],
+        default=0
+    )
+    payment_method = models.PositiveIntegerField(
+        "Способ оплаты",
+        choices=[
+            (0, "Оплата не произведена"),
+            (1, "Карта"),
+            (2, "Криптовалюта Bitcoin"),
+            (3, "Перевод по СБП")
+        ],
+        default=0
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Корзина"
+        verbose_name_plural = "Корзины"
+
+    def __str__(self):
+        return str(self.id)
+
+class CartItem(MyModel):
+    cart = models.ForeignKey(
+        Cart, on_delete=models.CASCADE,
+        verbose_name="Корзина", related_name="items")
+    book = models.ForeignKey(
+        Book, on_delete=models.PROTECT,
+        verbose_name="Книга", related_name="cart_items")
+    quantity = models.PositiveIntegerField(
+        "Количество", default=1, validators=[MinValueValidator(1)])
+    price = models.DecimalField(
+        "Цена", max_digits=10, decimal_places=2, default=0)
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "Позиция в корзине"
+        verbose_name_plural = "Позиции в корзине"
+        unique_together = ("cart", "book")
+
+    def __str__(self):
+        return self.book.name

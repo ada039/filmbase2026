@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+{% load films_tags %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:publisher_list' %}">{{ 'films:publisher'|model_verbose_name_plural }}</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:publisher_detail' form.instance.id %}">{{ form.instance.name }}</a>
+      </li>
+      <li class="breadcrumb-item active">Редактирование издательства</li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <h1>Редактирование издательства</h1>
+  <form method="POST">
+    {% csrf_token %}
+    {% bootstrap_form form layout='floating' %}
+    {% bootstrap_button button_type='submit' content='Сохранить' %}
+  </form>
+{% endblock %}

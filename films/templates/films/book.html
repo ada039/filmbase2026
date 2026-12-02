@@ -1,0 +1,15 @@
+<div class="card h-100">
+  {% if book.cover %}
+    <img src="{{ book.cover.url }}" alt="{{ book.name }}" class="card-img-top" />
+  {% endif %}
+  <div class="card-body">
+    <h5 class="card-title">{{ book.name }}</h5>
+    <h6 class="card-subtitle mb-2 text-body-secondary">{{ book.price }} ₽</h6>
+    {% if not book.is_active %}
+      <p class="text-body-secondary">Снята с продажи</p>
+    {% endif %}
+  </div>
+  <div class="card-footer">
+    <a href="{% url 'films:book_detail' book.id %}" class="text-decoration-none stretched-link">Подробнее</a>
+  </div>
+</div>

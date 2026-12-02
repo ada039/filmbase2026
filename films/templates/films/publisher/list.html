@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load films_tags %}
+
+{% block content %}
+  <h1>
+    {{ 'films:publisher'|model_verbose_name_plural }}
+    {% if user.is_superuser %}
+      <a href="{% url 'films:publisher_create' %}" title="Добавить издательство" class="btn btn-primary"><i class="bi-plus-lg"></i></a>
+    {% endif %}
+  </h1>
+  {% if publishers %}
+    <div class="list-group">
+      {% for publisher in publishers %}
+        <a href="{% url 'films:publisher_detail' publisher.id %}" class="list-group-item list-group-item-action">{{ publisher.name }}</a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="alert alert-info">Издательства не найдены</div>
+  {% endif %}
+{% endblock %}

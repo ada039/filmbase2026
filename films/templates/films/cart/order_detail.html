@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:order_list' %}">Предыдущие заказы</a>
+      </li>
+      <li class="breadcrumb-item active">Заказ №{{ order.id }}</li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <h1>Заказ №{{ order.id }}</h1>
+
+  <p>Статус: {{ order.get_status_display }}</p>
+  <p>Способ оплаты: {{ order.get_payment_method_display }}</p>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Книга</th>
+        <th>Количество</th>
+        <th>Цена за экземпляр</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+        <tr>
+          <td>{{ item.book.name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ item.price }} ₽</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h4>Итого: {{ total }} ₽</h4>
+{% endblock %}
