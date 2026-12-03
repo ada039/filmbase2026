@@ -53,6 +53,8 @@ class BookForm(forms.ModelForm):
         widgets = {
             'authors': autocomplete.ModelAlightMultiple(
                 url='films:person_autocomplete'),
+            'films': autocomplete.ModelAlightMultiple(
+                url='films:film_autocomplete'),
         }
 
 class PaymentForm(forms.Form):

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-
+{% load humanize %}
 {% block content %}
   <h1>Корзина</h1>
 
@@ -30,7 +30,7 @@
                 <button type="submit" class="btn btn-outline-secondary">+</button>
               </form>
             </td>
-            <td>{{ item.book.price }} ₽</td>
+            <td>{{item.book.price|intcomma}} ₽</td>
             <td>
               <form method="POST" action="{% url 'films:cart_remove' item.id %}">
                 {% csrf_token %}
@@ -44,7 +44,7 @@
       </tbody>
     </table>
 
-    <h4>Итого: {{ total }} ₽</h4>
+    <h4>Итого: {{ total|intcomma }} ₽</h4>
     <a href="{% url 'films:cart_checkout' %}" class="btn btn-success">
         Оформить заказ
     </a>

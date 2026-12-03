@@ -57,4 +57,6 @@ urlpatterns = [
     path('cart/decrease/<int:id>/', views.cart_decrease, name='cart_decrease'),
     path('cart/remove/<int:id>/', views.cart_remove, name='cart_remove'),
     path('cart/checkout/', views.cart_checkout, name='cart_checkout'),
+    path('films/autocomplete/',
+     views.FilmAutocomplete.as_view(), name='film_autocomplete'),
 ]

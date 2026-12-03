@@ -1,13 +1,16 @@
+{% load humanize %}
 <div class="card h-100">
   {% if book.cover %}
     <img src="{{ book.cover.url }}" alt="{{ book.name }}" class="card-img-top" />
   {% endif %}
   <div class="card-body">
     <h5 class="card-title">{{ book.name }}</h5>
-    <h6 class="card-subtitle mb-2 text-body-secondary">{{ book.price }} ₽</h6>
-    {% if not book.is_available %}
-      <p class="text-body-secondary">Снята с продажи</p>
+    {% if user.is_superuser and not book.is_available %}
+      <span class="badge rounded-pill border border-danger text-danger">
+        Снята с продажи
+      </span>
     {% endif %}
+    <h6 class="card-subtitle mt-2 mb-2 text-body-secondary">{{ book.price|intcomma }} ₽</h6>
   </div>
   <div class="card-footer">
     <a href="{% url 'films:book_detail' book.id %}" class="text-decoration-none stretched-link">Подробнее</a>

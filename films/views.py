@@ -503,3 +503,10 @@ def cart_checkout(request):
 
     return render(request, 'films/cart/checkout.html',
                   {'form': form, 'total': total})
+
+class FilmAutocomplete(autocomplete.AlightQuerySetView):
+    def get_queryset(self):
+        films = Film.objects.all()
+        if self.q:
+            films = films.filter(name__istartswith=self.q)
+        return films

@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
 {% load django_bootstrap5 %}
+{% load humanize %}
 
 {% block content %}
   <h1>Оформление заказа</h1>
 
-  <h4>К оплате: {{ total }} ₽</h4>
+  <h4>К оплате: {{ total|intcomma }} ₽</h4>
 
   <form method="POST">
     {% csrf_token %}

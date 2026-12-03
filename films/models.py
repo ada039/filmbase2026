@@ -126,7 +126,8 @@ class Book(MyModel):
         verbose_name="Издательство", related_name="books")
     year = models.PositiveIntegerField("Год издания", null=True, blank=True)
     isbn = models.CharField("ISBN", max_length=1024, unique=True, null=True, blank=True)
-    pages = models.PositiveIntegerField("Количество страниц")
+    pages = models.PositiveIntegerField(
+        "Количество страниц", validators=[MinValueValidator(1)])
     description = models.TextField("Описание", blank=True)
     cover = models.ImageField("Обложка", upload_to="books/", blank=True)
     price = models.DecimalField(

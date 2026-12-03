@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load films_tags %}
+{% load humanize %}
 
 {% block breadcrumb %}
   <nav>
@@ -119,13 +120,21 @@
             <dt class="col-md-3 text-md-end">
               {% verbose_name book 'price' %}
             </dt>
-            <dd class="col-md-9">{{ book.price }} ₽</dd>
+            <dd class="col-md-9">{{ book.price|intcomma }} ₽</dd>
 
             {% if user.is_superuser %}
                 <dt class="col-md-3 text-md-end">
                     Доступна для продажи
                 </dt>
-                <dd class="col-md-9">{{ book.is_available|yesno:"Да,Нет" }}</dd>
+                <dd class="col-md-9">
+                  {% if book.is_available %}
+                    Да
+                  {% else %}
+                    <span class="badge rounded-pill border border-danger text-danger">
+                      Снята с продажи
+                    </span>
+                  {% endif %}
+                </dd>
             {% endif %}
           </dl>
         </div>
