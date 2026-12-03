@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      {% if selected_user %}
+        <li class="breadcrumb-item">
+          <a href="{% url 'films:all_orders' %}">
+            Все заказы
+          </a>
+        </li>
+        <li class="breadcrumb-item active">
+          {{ selected_user.username }}
+        </li>
+      {% else %}
+        <li class="breadcrumb-item active">
+          Все заказы
+        </li>
+      {% endif %}
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+
+  {% if selected_user %}
+    <h1>Заказы пользователя {{ selected_user.username }}</h1>
+
+    <a href="{% url 'films:all_orders' %}"
+       class="btn btn-secondary mb-3">
+      Все заказы
+    </a>
+  {% else %}
+    <h1>Все заказы</h1>
+  {% endif %}
+
+  {% if orders %}
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Номер заказа</th>
+          <th>Пользователь</th>
+          <th>Дата создания</th>
+          <th>Статус</th>
+          <th>Стоимость</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for order in orders %}
+          <tr>
+            <td>
+              <a href="{% url 'films:all_order_detail' order.id %}">
+                Заказ №{{ order.id }}
+              </a>
+            </td>
+
+            <td>
+              <a href="{% url 'films:all_orders' %}?user={{ order.user.id }}">
+                {{ order.user.username }}
+              </a>
+            </td>
+
+            <td>
+              {{ order.created_at|date:"d.m.Y H:i" }}
+            </td>
+
+            <td>
+              {% if order.status == 0 %}
+                <span class="badge rounded-pill border border-secondary text-secondary">
+                  {{ order.get_status_display }}
+                </span>
+              {% elif order.status == 1 %}
+                <span class="badge rounded-pill border border-success text-success">
+                  {{ order.get_status_display }}
+                </span>
+              {% else %}
+                <span class="badge rounded-pill border border-primary text-primary">
+                  {{ order.get_status_display }}
+                </span>
+              {% endif %}
+            </td>
+
+            <td>{{ order.total|intcomma }} ₽</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="alert alert-info">
+      Заказы не найдены
+    </div>
+  {% endif %}
+
+{% endblock %}

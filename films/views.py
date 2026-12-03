@@ -2,7 +2,7 @@ from dal import autocomplete
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import user_passes_test
 from .models import Country, Film, Genre, Person, Publisher, Book, Cart, CartItem
-from .forms import CountryForm, GenreForm, FilmForm, PersonForm, PublisherForm, BookForm, PaymentForm
+from .forms import CountryForm, GenreForm, FilmForm, PersonForm, PublisherForm, BookForm, PaymentForm, CartItemFormSet, CartItemForm
 from .helpers import paginate
 from django.contrib import messages
 from django.db.models import ProtectedError
@@ -10,6 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.contrib.auth.models import User
 
 def check_admin(user):
     return user.is_superuser
@@ -510,3 +511,101 @@ class FilmAutocomplete(autocomplete.AlightQuerySetView):
         if self.q:
             films = films.filter(name__istartswith=self.q)
         return films
+
+@user_passes_test(check_admin)
+def all_orders(request):
+    orders = Cart.objects.filter(status__in=[1, 2]).select_related('user').prefetch_related('items')
+    selected_user = None
+
+    user_id = request.GET.get('user')
+
+    if user_id:
+        selected_user = get_object_or_404(User, id=user_id)
+        orders = orders.filter(user=selected_user)
+
+    for order in orders:
+        order.total = sum(
+            item.price * item.quantity
+            for item in order.items.all())
+
+    context = {
+        'orders': orders,
+        'selected_user': selected_user
+    }
+
+    return render(request, 'films/cart/all_orders.html', context)
+
+@user_passes_test(check_admin)
+def all_order_detail(request, id):
+    order = get_object_or_404(Cart, id=id, status__in=[1, 2])
+    items = order.items.all()
+    total = sum(item.price * item.quantity for item in items)
+
+    context = {
+        'order': order,
+        'items': items,
+        'total': total,
+        'all_orders_mode': True
+    }
+
+    return render(request, 'films/cart/order_detail.html', context)
+
+@user_passes_test(check_admin)
+@transaction.atomic
+def order_update(request, id):
+    order = get_object_or_404(Cart, id=id, status__in=[1, 2])
+
+    if request.method == 'POST':
+        formset = CartItemFormSet(
+            request.POST,
+            instance=order,
+            error_messages={
+                'too_few_forms': 'Нельзя удалить последнюю позицию заказа. '
+                                'Заказ должен содержать хотя бы одну книгу.'
+            }
+        )
+
+        if formset.is_valid():
+            formset.save()
+            messages.success(request, 'Заказ изменен')
+            return redirect('films:all_order_detail', id=order.id)
+    else:
+        formset = CartItemFormSet(instance=order)
+
+    return render(request, 'films/cart/order_update.html',
+                  {'order': order, 'formset': formset})
+
+@user_passes_test(check_admin)
+def order_delete(request, id):
+    order = get_object_or_404(Cart, id=id, status__in=[1, 2])
+
+    if request.method == 'POST':
+        order.delete()
+        messages.success(request, 'Заказ удален')
+        return redirect('films:all_orders')
+
+    return render(request, 'films/cart/order_delete.html',
+                  {'order': order})
+
+@user_passes_test(check_admin)
+def order_item_add(request, id):
+    order = get_object_or_404(Cart, id=id, status__in=[1, 2])
+
+    if request.method == 'POST':
+        form = CartItemForm(request.POST)
+
+        if form.is_valid():
+            item = form.save(commit=False)
+            item.cart = order
+
+            if order.items.filter(book=item.book).exists():
+                form.add_error('book', 'Эта книга уже есть в заказе')
+            else:
+                item.save()
+                messages.success(request, 'Позиция добавлена в заказ')
+                return redirect('films:all_order_detail', id=order.id)
+    else:
+        form = CartItemForm()
+
+    return render(request, 'films/cart/order_item_add.html',
+                  {'order': order, 'form': form})

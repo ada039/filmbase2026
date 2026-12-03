@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:all_orders' %}">
+          Все заказы
+        </a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:all_order_detail' order.id %}">
+          Заказ №{{ order.id }}
+        </a>
+      </li>
+      <li class="breadcrumb-item active">
+        Редактирование
+      </li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <h1>Редактирование заказа №{{ order.id }}</h1>
+
+  <p>
+    Пользователь:
+    <a href="{% url 'films:all_orders' %}?user={{ order.user.id }}">
+      {{ order.user.username }}
+    </a>
+  </p>
+
+  <form method="POST">
+    {% csrf_token %}
+
+    {{ formset.management_form }}
+    {% if formset.non_form_errors %}
+    <div class="alert alert-danger" role="alert">
+        {% for error in formset.non_form_errors %}
+        {{ error }}
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% for form in formset %}
+      <div class="card mb-3">
+        <div class="card-body">
+          {% bootstrap_form form %}
+        </div>
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary">
+      Сохранить
+    </button>
+
+    <a href="{% url 'films:all_order_detail' order.id %}"
+       class="btn btn-secondary">
+      Отмена
+    </a>
+  </form>
+{% endblock %}

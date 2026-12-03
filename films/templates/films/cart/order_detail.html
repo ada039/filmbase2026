@@ -5,7 +5,11 @@
   <nav>
     <ol class="breadcrumb">
       <li class="breadcrumb-item">
-        <a href="{% url 'films:order_list' %}">Предыдущие заказы</a>
+        {% if all_orders_mode %}
+          <a href="{% url 'films:all_orders' %}">Все заказы</a>
+        {% else %}
+          <a href="{% url 'films:order_list' %}">Предыдущие заказы</a>
+        {% endif %}
       </li>
       <li class="breadcrumb-item active">Заказ №{{ order.id }}</li>
     </ol>
@@ -14,6 +18,14 @@
 
 {% block content %}
   <h1>Заказ №{{ order.id }}</h1>
+  {% if user.is_superuser %}
+    <p>
+      Пользователь:
+      <a href="{% url 'films:all_orders' %}?user={{ order.user.id }}">
+        {{ order.user.username }}
+      </a>
+    </p>
+  {% endif %}
 
   <p>Статус: {{ order.get_status_display }}</p>
   <p>Способ оплаты: {{ order.get_payment_method_display }}</p>
@@ -38,4 +50,30 @@
   </table>
 
   <h4>Итого: {{ total|intcomma }} ₽</h4>
+  {% if user.is_superuser %}
+    <a href="{% url 'films:order_item_add' order.id %}"
+      class="btn btn-success">
+      <i class="bi bi-plus-lg"></i>
+      Добавить позицию
+    </a>
+
+    <a href="{% url 'films:order_update' order.id %}"
+      class="btn btn-primary">
+      <i class="bi bi-pencil-square"></i>
+      Редактировать заказ
+    </a>
+
+    <a href="{% url 'films:order_delete' order.id %}"
+      class="btn btn-danger">
+      <i class="bi bi-trash"></i>
+      Удалить заказ
+    </a>
+
+    {% if all_orders_mode %}
+      <a href="{% url 'films:all_orders' %}"
+        class="btn btn-secondary">
+        Все заказы
+      </a>
+    {% endif %}
+  {% endif %}
 {% endblock %}

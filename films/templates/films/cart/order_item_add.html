@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% load django_bootstrap5 %}
+
+{% block breadcrumb %}
+  <nav>
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:all_orders' %}">Все заказы</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'films:all_order_detail' order.id %}">
+          Заказ №{{ order.id }}
+        </a>
+      </li>
+      <li class="breadcrumb-item active">
+        Добавление позиции
+      </li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block content %}
+  <h1>Добавление позиции в заказ №{{ order.id }}</h1>
+
+  <form method="POST">
+    {% csrf_token %}
+    {% bootstrap_form form %}
+
+    <button type="submit" class="btn btn-success">
+      Добавить
+    </button>
+
+    <a href="{% url 'films:all_order_detail' order.id %}"
+       class="btn btn-secondary">
+      Отмена
+    </a>
+  </form>
+{% endblock %}
