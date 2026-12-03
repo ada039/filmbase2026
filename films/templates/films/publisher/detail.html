@@ -37,14 +37,14 @@
     </div>
   {% endif %}
 
-  <h2>Книги издательства</h2>
   {% if books %}
-    <div class="list-group">
+    <h2>Книги издательства</h2>
+    <ol>
       {% for book in books %}
-        <div class="list-group-item">{{ book.name }}</div>
+        <li>
+          <a href="{% url 'films:book_detail' book.id %}">{{ book.name }}</a>
+        </li>
       {% endfor %}
-    </div>
-  {% else %}
-    <div class="alert alert-info">Книги не найдены</div>
+    </ol>
   {% endif %}
 {% endblock %}

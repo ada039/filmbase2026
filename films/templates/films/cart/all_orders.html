@@ -67,19 +67,15 @@
             </td>
 
             <td>
-              {% if order.status == 0 %}
-                <span class="badge rounded-pill border border-secondary text-secondary">
-                  {{ order.get_status_display }}
-                </span>
-              {% elif order.status == 1 %}
+            {% if order.status == 1 %}
                 <span class="badge rounded-pill border border-success text-success">
-                  {{ order.get_status_display }}
+                {{ order.get_status_display }}
                 </span>
-              {% else %}
+            {% elif order.status == 2 %}
                 <span class="badge rounded-pill border border-primary text-primary">
-                  {{ order.get_status_display }}
+                {{ order.get_status_display }}
                 </span>
-              {% endif %}
+            {% endif %}
             </td>
 
             <td>{{ order.total|intcomma }} ₽</td>

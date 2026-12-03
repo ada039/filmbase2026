@@ -43,7 +43,8 @@
       {% endif %}
       {% if user.is_superuser %}
         <li class="nav-item">
-          <a class="nav-link" href="{% url 'films:all_orders' %}">
+          <a class="nav-link {% if request.path|slice:':12' == '/all-orders/' %}active{% endif %}"
+            href="{% url 'films:all_orders' %}">
             Все заказы
           </a>
         </li>

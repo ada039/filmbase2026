@@ -82,19 +82,22 @@
               {% endif %}
             {% endwith%}
           {% if books %}
-            <dt class="col-md-3 text-md-end">
-              {{ 'films:book'|model_verbose_name_plural }}
-            </dt>
-            <dd class="col-md-9">
-              <ol>
-                {% for book in books %}
-                  <li>
-                    <a href="{% url 'films:book_detail' book.id %}">{{ book.name }}</a>
-                  </li>
-                {% endfor %}
-              </ol>
-            </dd>
-          {% endif %}
+        <dt class="col-md-3 text-md-end">
+          {{ 'films:book'|model_verbose_name_plural }}
+        </dt>
+        <dd class="col-md-9">
+          <ol>
+            {% for book in books %}
+              <li>
+                <a href="{% url 'films:book_detail' book.id %}">{{ book.name }}</a>
+                {% if not book.is_available %}
+                  (снята с продажи)
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ol>
+        </dd>
+      {% endif %}
           </dl>
         </div>
       </div>
