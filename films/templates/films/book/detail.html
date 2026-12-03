@@ -24,13 +24,21 @@
             <i class="bi-pencil-square"></i>
             Редактировать
           </a>
-          <a href="{% url 'films:book_delete' book.id %}" class="btn btn-danger btn-block">
-            <i class="bi-trash"></i>
-            Удалить
-          </a>
+        <form method="POST" action="{% url 'films:book_delete' book.id %}">
+            {% csrf_token %}
+            {% if book.is_available %}
+                <button type="submit" class="btn btn-danger w-100">
+                Снять с продажи
+                </button>
+            {% else %}
+                <button type="submit" class="btn btn-success w-100">
+                Вернуть в продажу
+                </button>
+            {% endif %}
+        </form>
         </div>
       {% endif %}
-      {% if user.is_authenticated and book.is_active %}
+      {% if user.is_authenticated and book.is_available %}
         <form method="POST" action="{% url 'films:cart_add' book.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-success w-100">
@@ -114,10 +122,10 @@
             <dd class="col-md-9">{{ book.price }} ₽</dd>
 
             {% if user.is_superuser %}
-              <dt class="col-md-3 text-md-end">
-                {% verbose_name book 'is_active' %}
-              </dt>
-              <dd class="col-md-9">{{ book.is_active|yesno:"Да,Нет" }}</dd>
+                <dt class="col-md-3 text-md-end">
+                    Доступна для продажи
+                </dt>
+                <dd class="col-md-9">{{ book.is_available|yesno:"Да,Нет" }}</dd>
             {% endif %}
           </dl>
         </div>

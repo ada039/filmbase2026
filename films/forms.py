@@ -49,7 +49,7 @@ class BookForm(forms.ModelForm):
         model = Book
         fields = ['name', 'authors', 'films', 'publisher', 'year',
                   'isbn', 'pages', 'description', 'cover', 'price',
-                  'language', 'is_active']
+                  'language']
         widgets = {
             'authors': autocomplete.ModelAlightMultiple(
                 url='films:person_autocomplete'),

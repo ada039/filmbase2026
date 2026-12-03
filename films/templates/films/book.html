@@ -5,7 +5,7 @@
   <div class="card-body">
     <h5 class="card-title">{{ book.name }}</h5>
     <h6 class="card-subtitle mb-2 text-body-secondary">{{ book.price }} ₽</h6>
-    {% if not book.is_active %}
+    {% if not book.is_available %}
       <p class="text-body-secondary">Снята с продажи</p>
     {% endif %}
   </div>

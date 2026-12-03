@@ -8,6 +8,8 @@ from django.contrib import messages
 from django.db.models import ProtectedError
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
 
 def check_admin(user):
     return user.is_superuser
@@ -137,7 +139,9 @@ def film_detail(request, id):
     film = get_object_or_404(queryset, id=id)
     books = film.books.all()
     if not request.user.is_superuser:
-        books = books.filter(is_active=True)
+        books = books.filter(
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()))
     return render(request, 'films/film/detail.html',
                   {'film': film, 'books': books})
 
@@ -197,7 +201,9 @@ def person_detail(request, id):
     person = get_object_or_404(queryset, id=id)
     books = person.written_books.all()
     if not request.user.is_superuser:
-        books = books.filter(is_active=True)
+        books = books.filter(
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()))
     return render(request, 'films/person/detail.html',
                   {'person': person, 'books': books})
 
@@ -264,7 +270,9 @@ def publisher_list(request):
 
 def publisher_detail(request, id):
     publisher = get_object_or_404(Publisher, id=id)
-    books = publisher.books.filter(is_active=True)
+    books = publisher.books.filter(
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()))
     return render(request, 'films/publisher/detail.html',
                   {'publisher': publisher, 'books': books})
 
@@ -310,21 +318,30 @@ def publisher_delete(request, id):
 
 def book_list(request):
     books = Book.objects.all()
+
     if not request.user.is_superuser:
-        books = books.filter(is_active=True)
+        books = books.filter(
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()))
+
     query = request.GET.get('query', '')
     if query:
         books = books.filter(name__icontains=query)
-    books = paginate(request, books)
-    context = {'books': books, 'query': query,
-               'is_paginated': books.has_other_pages()}
-    return render(request, 'films/book/list.html', context)
 
+    books = paginate(request, books)
+    context = {
+        'books': books,
+        'query': query,
+        'is_paginated': books.has_other_pages()
+    }
+    return render(request, 'films/book/list.html', context)
 
 def book_detail(request, id):
     books = Book.objects.all()
     if not request.user.is_superuser:
-        books = books.filter(is_active=True)
+        books = books.filter(
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()))
     book = get_object_or_404(books, id=id)
     return render(request, 'films/book/detail.html', {'book': book})
 
@@ -357,22 +374,21 @@ def book_update(request, id):
 @user_passes_test(check_admin)
 def book_delete(request, id):
     book = get_object_or_404(Book, id=id)
+
     if request.method == 'POST':
-        try:
-            book.delete()
-            messages.success(request, 'Книга удалена')
-            return redirect('films:book_list')
-        except ProtectedError:
-            messages.error(request, 'Книга связана с корзинами. Снимите ее с продажи вместо удаления.')
-            return redirect('films:book_detail', id=book.id)
-    return render(request, 'films/book/delete.html',
-                  {'book': book})
+        if book.is_available:
+            book.deleted_at = timezone.now()
+        else:
+            book.deleted_at = None
+        book.save()
+
+    return redirect('films:book_detail', id=book.id)
 
 @login_required
 def cart_detail(request):
     cart, created = Cart.objects.get_or_create(
         user=request.user, status=0)
-    cart.items.filter(book__is_active=False).delete()
+    cart.items.filter(book__deleted_at__lte=timezone.now()).delete()
     items = cart.items.all()
     total = sum(item.book.price * item.quantity for item in items)
 
@@ -407,7 +423,11 @@ def order_detail(request, id):
 @login_required
 def cart_add(request, id):
     if request.method == 'POST':
-        book = get_object_or_404(Book, id=id, is_active=True)
+        book = get_object_or_404(
+            Book,
+            Q(deleted_at__isnull=True) |
+            Q(deleted_at__gt=timezone.now()),
+            id=id)
         cart, created = Cart.objects.get_or_create(
             user=request.user, status=0)
         item, created = CartItem.objects.get_or_create(
@@ -423,7 +443,7 @@ def cart_increase(request, id):
     if request.method == 'POST':
         item = get_object_or_404(
             CartItem, id=id, cart__user=request.user, cart__status=0)
-        if item.book.is_active:
+        if item.book.is_available:
             item.quantity += 1
             item.save()
     return redirect('films:cart_detail')
@@ -459,7 +479,7 @@ def cart_checkout(request):
         messages.error(request, 'Корзина пуста')
         return redirect('films:cart_detail')
 
-    if items.filter(book__is_active=False).exists():
+    if items.filter(book__deleted_at__lte=timezone.now()).exists():
         messages.error(request, 'Удалите из корзины книги, снятые с продажи')
         return redirect('films:cart_detail')
 

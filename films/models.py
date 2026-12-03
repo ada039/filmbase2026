@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.contrib.auth.models import User
 import datetime
+from django.utils import timezone
 
 
 class MyModel(models.Model):
@@ -132,11 +133,17 @@ class Book(MyModel):
         "Цена", max_digits=10, decimal_places=2,
         validators=[MinValueValidator(0)])
     language = models.CharField("Язык", max_length=1024)
-    is_active = models.BooleanField("Доступна для продажи", default=True)
+    deleted_at = models.DateTimeField(
+    "Дата снятия с продажи", null=True, blank=True)
+
     class Meta:
         ordering = ["name"]
         verbose_name = "Книга"
         verbose_name_plural = "Книги"
+
+    @property
+    def is_available(self):
+        return self.deleted_at is None or self.deleted_at > timezone.now()
 
     def __str__(self):
         return self.name
