@@ -372,6 +372,7 @@ def book_delete(request, id):
 def cart_detail(request):
     cart, created = Cart.objects.get_or_create(
         user=request.user, status=0)
+    cart.items.filter(book__is_active=False).delete()
     items = cart.items.all()
     total = sum(item.book.price * item.quantity for item in items)
 
