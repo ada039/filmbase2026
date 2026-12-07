@@ -175,6 +175,12 @@ class Cart(MyModel):
         ordering = ["-created_at"]
         verbose_name = "Корзина"
         verbose_name_plural = "Корзины"
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'],
+                condition=models.Q(status=0),
+                name='unique_active_cart_per_user')
+        ]
 
     def __str__(self):
         return str(self.id)
@@ -189,7 +195,8 @@ class CartItem(MyModel):
     quantity = models.PositiveIntegerField(
         "Количество", default=1, validators=[MinValueValidator(1)])
     price = models.DecimalField(
-        "Цена", max_digits=10, decimal_places=2, default=0)
+        "Цена", max_digits=10, decimal_places=2, default=0,
+        validators=[MinValueValidator(0)])
 
     class Meta:
         ordering = ["id"]
