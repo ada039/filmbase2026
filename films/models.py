@@ -124,8 +124,10 @@ class Book(MyModel):
     publisher = models.ForeignKey(
         Publisher, on_delete=models.PROTECT,
         verbose_name="Издательство", related_name="books")
-    year = models.PositiveIntegerField("Год издания", null=True, blank=True)
-    isbn = models.CharField("ISBN", max_length=1024, unique=True, null=True, blank=True)
+    year = models.PositiveIntegerField(
+        "Год издания", null=True, blank=True,
+        validators=[MinValueValidator(1)])
+    isbn = models.CharField("ISBN", max_length=1024, unique=True)
     pages = models.PositiveIntegerField(
         "Количество страниц", validators=[MinValueValidator(1)])
     description = models.TextField("Описание", blank=True)
