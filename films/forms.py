@@ -72,6 +72,10 @@ class CartItemForm(forms.ModelForm):
     class Meta:
         model = CartItem
         fields = ['book', 'quantity', 'price']
+        widgets = {
+            'book': autocomplete.ModelAlight(
+                url='films:book_autocomplete'),
+        }
 
 CartItemFormSet = inlineformset_factory(
     Cart,

@@ -69,4 +69,6 @@ urlpatterns = [
      name='order_delete'),
      path('all-orders/<int:id>/add/', views.order_item_add,
      name='order_item_add'),
+     path('books/autocomplete/',
+     views.BookAutocomplete.as_view(), name='book_autocomplete'),
 ]

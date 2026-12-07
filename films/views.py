@@ -609,3 +609,18 @@ def order_item_add(request, id):
 
     return render(request, 'films/cart/order_item_add.html',
                   {'order': order, 'form': form})
+
+class BookAutocomplete(autocomplete.AlightQuerySetView):
+    def get_queryset(self):
+        if not self.request.user.is_superuser:
+            return Book.objects.none()
+
+        books = Book.objects.all()
+        if self.q:
+            books = books.filter(name__istartswith=self.q)
+        return books
+
+    def get_result_label(self, book):
+        if not book.is_available:
+            return f"(Снята с продажи) {book.name}"
+        return book.name
